@@ -1,0 +1,254 @@
+---
+title: "Final Project: Data Analysis and Dashboard"
+author: "Annette Hsieh and Anne Zhao"
+date: "2026-12-07"
+format:
+  dashboard:
+    theme: cosmo
+    embed-resources: true
+    scrolling: true
+execute:
+  echo: true
+editor: visual
+---
+
+# Part 1: Introduce your topic
+
+## Row
+
+### Topical Overview
+
+Our overarching research topic was to explore trends in US manufacturing activities and global CO2 emissions, but within that topic, we have further researched two big questions.
+
+**Question 1:** **What is the relationship between energy expenditure and employment in US manufacturing industries over time?**
+
+During the Industrial Revolution, there was a massive spike in factory jobs along with a wave of new inventions that streamlined production. Factory-made goods began to replace handmade ones, leaving most product creation to machines rather than people. Today, in the 21st century, humans and machines work together in factories to produce goods. However, as technology continues to advance, we are already seeing machines outperforming humans in other sectors, such as healthcare. It is therefore worth asking when the same shift might occur in factories.
+
+We wanted to analyze whether increased use of machinery would affect factory employment rates. Since our dataset does not include machine use as a variable, we are using factory energy as a proxy, since running machinery requires large amounts of energy. This measure may not give the full picture as factories use energy for other purposes, such as lighting and heating. The question matters because "Will machines replace us?" is becoming more relevant than ever with the boom of technology, and we want to know whether we are already seeing this happen in multiple sectors of society.
+
+![Manufacturing and Automation](pic%202.jpeg)
+
+### Question 2 Background
+
+**Question 2: How did global CO₂ emissions change from 1958 to 2018?**
+
+As population increases, demand for resources rises accordingly. At the same time, social media makes overconsumption easier for the everyday user through online storefronts, creating connections to businesses, and using influencer promotions for products. We have seen this on platforms like TikTok, where TikTok influencers and users mass buy items on TikTok Shop as part of a fad, only for the item to never be used again outside of a 15 second video. As overconsumption becomes the newest big trend, it puts more strain on factories to make these goods.
+
+We wanted to research the environmental impacts of this by examining changes in global CO₂ emissions over time. This question is important because, with a rapidly growing population and social media playing a larger role in daily life, we need to understand how these two factors influence our carbon footprint. Our dataset does not measure social media use over time in relation to CO2 emissions. However, we used this topic as a starting point to explore broader trends in global CO₂ emissions.
+
+![Industrial Emissions](pic%201.jpeg)
+
+[Hyperlinks:]{.underline}
+
+<https://www.thomasnet.com/articles/custom-manufacturing-fabricating/industrial-revolution-manufacturing-history/> 
+
+<https://sites.lsa.umich.edu/mje/2026/04/22/social-medias-influence-on-consumption-and-how-people-are-fighting-back-social-medias-influence-on-consumption-and-how-people-are-fighting-back/> 
+
+# Data Context
+
+## Row
+
+### Carbon Emissions Dataset
+
+Carbon Emissions dataset: <https://www.statista.com/statistics/276629/global-co2-emissions/?srsltid=AYCX9vKOynCxzLylwY1ge5zeuZydAYlrKkyyaSPiupAjAA8hjQX_IjY9>
+
+This dataset is part of the Global Carbon Budget, produced by the Global Carbon Project (GCP), an international research initiative founded in 2001. The dataset contains global carbon emissions data going back to 1940, measured in billion metric tons of CO2. The GCP collects its data through a prioritization framework that draws first on official annual greenhouse gas inventories submitted to the UN, followed by data from the Carbon Dioxide Information Analysis Center, land use statistics, cement manufacturing data, and monthly energy data. It also measures atmospheric growth, ocean sinks, and land sinks from around the world.
+
+This dataset has 86 entries, one per year from 1940 to 2025 Although the GCP itself was founded in 2001, its records extend back to 1940. This sample will help us learn more about global carbon emission patterns, especially whether emissions have gone up or down over the years. Its main limitation is that it does not include locations. The data covers all the participating countries in the GCP combined, so it does not measure each country independently.
+
+### Manufacturing Dataset
+
+Factory dataset: <https://www.nber.org/research/data/nber-ces-manufacturing-industry-database>
+
+The dataset comes from the National Bureau of Economic Research (NBER) and compiles data on 364 US factories from 1958 to 2018, the year it was released. It has more than 26 columns and measures factors such as labor, employment, outputs and costs, investments, inventories, capital, productivity, and price deflators. In total, it contains 22,004 records.
+
+The NBER built the dataset using data from the US Census Bureau, the Bureau of Economic Analysis, and the Bureau of Labor Statistics. It also collected data from individual establishments, constructed price deflators, and estimated capital stocks. In addition, the NBER adjusted the data to account for a change in industry classifications.
+
+This sample will help us learn about US factory trends and get a general sense of how production and different areas of the manufacturing industry have changed over time. However it has two limitations. First, because it covers only American factories, we can only use it to analyze what happens in the United States, and it tells us nothing about international factory patterns. Second, it has no direct measure of social media consumption, so we are using factory productivity and output as a proxy.
+
+# Group Information
+
+## Row
+
+### Annette Hsieh
+
+Annette Hsieh (an undergraduate student studying Biology and Data Science at the University of Washington, ath22522\@uw.edu.) was very interested in carbon emissions in past years and has always wanted to do a project relating to that specific topic. She is hoping to go into R&D in a biotech startup and hopes that learning more about data will help her with the computational biology skills she will need to have in the future.
+
+### Anne Zhao
+
+Anne Zhao (an undergraduate student majoring in Biochemistry and Informatics at the University of Washington, xzhao219\@uw.edu) is interested in understanding how industrial development may affect the environment. She has experience in biomedical research and hopes to improve her data analysis and programming skills. In the future, she would like to combine chemistry and data science to explore new opportunities in biomedical research.
+
+# Part 2: Two questions with visualizations
+
+## Row
+
+### Data Loading:
+
+We loaded both datasets to explore the relationship between US manufacturing activities and global CO₂ emissions.
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(tidyverse)
+library(plotly)
+
+climate_change <- read.csv("annual_carbon_dioxide_co2_emissions_worldwide_from_1940_to_2025_in_billion_metric_tons.csv")
+
+factories <- read.csv("nberces5818v1_n2012.csv")
+```
+
+### Data Cleaning:
+
+We renamed the year column and converted it into numerical values so that both datasets could be joined by year.
+
+```{r}
+colnames(climate_change)[1] <- "year"
+
+climate_change <- climate_change |>
+  mutate(year = parse_number(as.character(year)))
+```
+
+## Row
+
+### Data Transformation:
+
+We grouped the manufacturing data by year and calculated total employment and energy expenditure to compare annual trends.
+
+```{r}
+factories_us_output <- factories |>
+  filter(!is.na(emp)) |>
+  group_by(year) |>
+  summarise(
+    emp = sum(emp, na.rm = TRUE),
+    energy = sum(energy, na.rm = TRUE)
+  )
+```
+
+### Data Joining:
+
+We joined the two datasets by year so that we could analyze manufacturing activities and global CO₂ emissions over the same time period.
+
+```{r}
+Co2_and_Factories <- inner_join(
+  factories_us_output, climate_change, by = "year"
+)
+```
+
+# Research Question 1
+
+## Row {height=80%}
+
+### Data Visualization
+
+What is the relationship between energy expenditure and employment in US manufacturing industries over time?
+
+We used a line graph to show how employment and energy expenditure in the US manufacturing industry changed from 1958 to 2018. This allows us to compare their trends over time. The decrease of employment may reflect the growing use of machines and advanced technology, while the increase of energy also supported that. Together, these trends may reflect the development of automation in the US manufacturing industry over time. However, we cannot determine the strength of their correlation based on the graph alone.
+
+```{r}
+plot1 <- Co2_and_Factories |>
+  select(year, emp, energy) |>
+  pivot_longer(
+    !c(year),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  mutate(variable = if_else(
+    variable == "emp", "Employment", "Energy Expenditure"
+  )) |>
+  ggplot(aes(x = year, y = value, color = variable)) +
+  geom_line() +
+  facet_wrap(~ variable, scales = "free_y", ncol = 1) +
+  labs(
+    title = "Employment and Energy Expenditure Over Time",
+    x = "Year",
+    y = "Annual Total",
+    color = "Manufacturing Measure"
+  )
+
+ggplotly(plot1)
+```
+
+## Row {height=20%}
+
+### Intermediate/Novel Tool: Summary Stats
+
+For our intermediate/novel tool, we chose Summary Stats, specifically the correlation coefficient. A value of -1 indicates a perfect negative correlation, 0 indicates no linear correlation, and 1 indicates a perfect positive correlation. This helps us better understand the relationship between employment and energy expenditure rather than only relying on visual comparisons.
+
+```{r}
+cor(Co2_and_Factories$emp, Co2_and_Factories$energy)
+```
+
+### Findings
+
+The correlation coefficient is around -0.69, which indicates a relatively strong negative relationship between employment and energy expenditure. This means that as energy expenditure increases, employment tends to decrease. However, correlation does not necessarily indicate causation.
+
+# Research Question 2
+
+## Row
+
+### Data Visualization
+
+How did global CO₂ emissions change from 1958 to 2018?
+
+We used a bar plot to show changes in global CO2 emissions from 1958 to 2018. This helps us compare annual emissions and identify the overall trend.
+
+```{r}
+plot2 <- ggplot(Co2_and_Factories,
+       aes(x = year, y = Emissions.in.billion.metric.tons)) +
+  geom_col(fill = "steelblue") +
+  labs(
+    title = "Global CO2 Emissions Over Time",
+    x = "Year",
+    y = "CO2 Emissions (Billion Metric Tons)"
+  )
+
+ggplotly(plot2)
+```
+
+## Row
+
+### Findings
+
+Overall, global CO2 emissions increased substantially from 1958 to 2018. This may be related to industrial development, population growth, and increasing energy demand over time. Although this trend may be connected to the changes in manufacturing activities shown in our first visualization, our data cannot directly confirm this connection.
+
+# Coding Notes
+
+## Row
+
+### Parse Number
+
+We used parse_number() to extract numerical values from the year column so that we could join the two datasets by year. The basic data wrangling tools alone could not directly extract numbers from text. We learned how to use this function by reading the readr documentation and used the same method in our previous project.
+
+Reference: <https://readr.tidyverse.org/reference/parse_number.html>
+
+### Interactive Visualization
+
+We used ggplotly() to convert our static graphs into interactive visualizations. Regular ggplot() graphs do not allow users to hover over data points and view specific values. We learned how to use this function by reviewing examples from the Plotly documentation and applying it to our existing graphs.
+
+Reference: <https://plotly.com/ggplot2/>
+
+### Summary Stats
+
+For our intermediate/novel tool, we chose Summary Stats, specifically the correlation coefficient. We used cor() to measure the strength and direction of the linear relationship between employment and energy expenditure. We learned how to use this function by reviewing the R documentation and applying it to the two variables in our joined dataset.
+
+Reference: <https://web.mit.edu/r/current/lib/R/library/stats/html/cor.html>
+
+### Dashboard Layout
+
+We used `scrolling: true` to prevent our text and visualizations from being compressed into a limited space. We learned about this option from the Quarto dashboard documentation.
+
+Reference: <https://quarto.org/docs/dashboards/layout.html>
+
+# Part 3: Conclusion
+
+## Row
+
+### Summary Takeaways
+
+Our first big takeaway was that global CO2 emissions increased substantially over time, providing insight into broader environmental trends in the context of industrial activity. Our second big take away was that as energy expenditure in US factories went up, the employment  decreased over time. This inverse relationship suggests factories may be relying less on human labor. Our third big takeaway was that although our visuals showed an increasing trend and an inverse relationship, neither proves that one variable causes the other. Many factors such as economic conditions could explain why these patterns appear in our data. 
+
+## Row
+
+### Limitations and Future Research
+
+Our CO2 data was international rather than US specific, and it represents total global emissions across countries, including the US. Therefore, these values reflect global emission trends rather than specific CO2 emissions from US factories. For the future, we would like to find US specific CO2 data from factories to better understand the relationship between industrial activity and CO2 emissions. We would also need to find datasets on social media consumption to test whether the relationships we saw appear in other data as well, find datasets on machine use in factories, and compare the results across datasets to see if the same direct and inverse relationships hold, which would strengthen our confidence in the patterns.
